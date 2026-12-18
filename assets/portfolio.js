@@ -28,6 +28,17 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
   const norm = value => String(value || "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
+function getImageUrl(url) {
+  if (!url) return "";
+
+  const match = url.match(/\/file\/d\/([^/]+)/);
+
+  if (match) {
+    return `https://drive.google.com/uc?export=view&id=${match[1]}`;
+  }
+
+  return url;
+}
 
   let works = [];
   let selectedWorkId = null;

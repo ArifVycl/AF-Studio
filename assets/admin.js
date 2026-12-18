@@ -3,6 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 
 const BUCKET = "portofolio-thumbnail";
+const ALBUM_BUCKET = "portfolio-albums";
 
 const configured =
   SUPABASE_URL.startsWith("https://") &&
@@ -17,35 +18,15 @@ const workForm = document.getElementById("workForm");
 const workList = document.getElementById("workList");
 const saveButton = workForm.querySelector("button");
 
+const albumSelect = document.getElementById("albumWorkSelect");
+const albumFiles = document.getElementById("albumFiles");
+const uploadAlbumBtn = document.getElementById("uploadAlbumBtn");
+const albumMessage = document.getElementById("albumMessage");
+const albumPhotoList = document.getElementById("albumPhotoList");
+
 let db = null;
 let editingId = null;
-
-let fileInput = workForm.elements.thumbnail_file;
-
-if (!fileInput) {
-  const label = document.createElement("label");
-  label.textContent = "Upload thumbnail dari galeri HP";
-
-  fileInput = document.createElement("input");
-  fileInput.type = "file";
-  fileInput.name = "thumbnail_file";
-  fileInput.accept = "image/*";
-  label.appendChild(fileInput);
-
-  const urlField = workForm.elements.image_url;
-  if (urlField) {
-    urlField.closest("label").before(label);
-  } else {
-    workForm.insertBefore(label, saveButton);
-  }
-}
-
-const cancelButton = document.createElement("button");
-cancelButton.type = "button";
-cancelButton.className = "btn outline";
-cancelButton.textContent = "Batal Edit";
-cancelButton.hidden = true;
-saveButton.insertAdjacentElement("afterend", cancelButton);
+let works = [];
 
 if (configured) {
   db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -57,6 +38,16 @@ if (configured) {
 
 function isAdmin(user) {
   return user?.app_metadata?.role === "admin";
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
 }
 
 async function enterDashboard(user) {
@@ -74,7 +65,7 @@ async function enterDashboard(user) {
   await loadWorks();
 }
 
-login.addEventListener("submit", async (e) => {
+login.addEventListener("submit", async e => {
   e.preventDefault();
   if (!db) return;
 
@@ -102,8 +93,6 @@ document.getElementById("logoutBtn").addEventListener("click", async () => {
   msg.textContent = "Anda sudah keluar.";
 });
 
-cancelButton.addEventListener("click", resetEditor);
-
 async function loadWorks() {
   const { data, error } = await db
     .from("portfolio")
@@ -115,18 +104,35 @@ async function loadWorks() {
     return;
   }
 
-  workList.innerHTML = data.map(w => `
+  works = data || [];
+
+  workList.innerHTML = works.map(w => `
     <div class="work-row">
       <b>${esc(w.title)}</b> — ${esc(w.category || "")}
-      ${w.image_url ? `<br><img src="${esc(w.image_url)}" alt="" style="width:90px;height:65px;object-fit:cover;margin-top:8px">` : ""}
+      ${w.image_url
+        ? `<br><img src="${esc(w.image_url)}" alt=""
+            style="width:90px;height:65px;object-fit:cover;margin-top:8px">`
+        : ""}
       <button class="btn outline" type="button" data-edit="${esc(w.id)}">Edit</button>
       <button class="btn outline" type="button" data-delete="${esc(w.id)}">Hapus</button>
     </div>
   `).join("") || '<p class="muted">Belum ada karya portfolio.</p>';
 
+  const previousSelection = albumSelect.value;
+
+  albumSelect.innerHTML =
+    '<option value="">Pilih karya terlebih dahulu</option>' +
+    works.map(w => `
+      <option value="${esc(w.id)}">${esc(w.title)} — ${esc(w.category || "")}</option>
+    `).join("");
+
+  if (works.some(w => String(w.id) === previousSelection)) {
+    albumSelect.value = previousSelection;
+  }
+
   workList.querySelectorAll("[data-edit]").forEach(button => {
     button.addEventListener("click", () => {
-      const work = data.find(item =>
+      const work = works.find(item =>
         String(item.id) === button.dataset.edit
       );
 
@@ -141,17 +147,15 @@ async function loadWorks() {
 
       editingId = work.id;
       saveButton.textContent = "Perbarui karya";
-      cancelButton.hidden = false;
-      msg.textContent = "Sedang mengedit: " + work.title +
-        ". Foto lama tetap digunakan jika tidak memilih foto baru.";
 
+      msg.textContent = "Sedang mengedit: " + work.title;
       workForm.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   });
 
   workList.querySelectorAll("[data-delete]").forEach(button => {
     button.addEventListener("click", async () => {
-      if (!confirm("Hapus karya ini?")) return;
+      if (!confirm("Hapus karya ini? Album fotonya juga akan dihapus dari database.")) return;
 
       const { error } = await db
         .from("portfolio")
@@ -169,8 +173,11 @@ async function loadWorks() {
 
       msg.textContent = "Karya berhasil dihapus.";
       await loadWorks();
+      await loadAlbumPhotos();
     });
   });
+
+  await loadAlbumPhotos();
 }
 
 async function uploadThumbnail(file) {
@@ -179,10 +186,12 @@ async function uploadThumbnail(file) {
   }
 
   if (file.size > 8 * 1024 * 1024) {
-    throw new Error("Ukuran foto maksimal 8 MB.");
+    throw new Error("Ukuran thumbnail maksimal 8 MB.");
   }
 
-  const extension = file.name.split(".").pop().replace(/[^a-zA-Z0-9]/g, "") || "jpg";
+  const extension = file.name.split(".").pop()
+    .replace(/[^a-zA-Z0-9]/g, "") || "jpg";
+
   const path = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
 
   const { error } = await db.storage
@@ -194,14 +203,10 @@ async function uploadThumbnail(file) {
 
   if (error) throw error;
 
-  const { data } = db.storage
-    .from(BUCKET)
-    .getPublicUrl(path);
-
-  return data.publicUrl;
+  return db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-workForm.addEventListener("submit", async (e) => {
+workForm.addEventListener("submit", async e => {
   e.preventDefault();
   if (!db) return;
 
@@ -219,7 +224,7 @@ workForm.addEventListener("submit", async (e) => {
       description: String(f.get("description") || "").trim()
     };
 
-    const file = fileInput.files?.[0];
+    const file = workForm.elements.thumbnail_file.files?.[0];
 
     if (file) {
       msg.textContent = "Mengunggah thumbnail...";
@@ -250,18 +255,192 @@ function resetEditor() {
   workForm.reset();
   editingId = null;
   saveButton.textContent = "Simpan karya";
-  cancelButton.hidden = true;
 }
 
-function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
+// ===============================
+// KELOLA ALBUM FOTO
+// ===============================
+
+async function uploadAlbumPhoto(file, workId) {
+  if (!file.type.startsWith("image/")) {
+    throw new Error(file.name + " bukan file gambar.");
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error(file.name + " melebihi batas 8 MB.");
+  }
+
+  const extension = file.name.split(".").pop()
+    .replace(/[^a-zA-Z0-9]/g, "") || "jpg";
+
+  const path = `${workId}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+  const { error: uploadError } = await db.storage
+    .from(ALBUM_BUCKET)
+    .upload(path, file, {
+      contentType: file.type,
+      upsert: false
+    });
+
+  if (uploadError) throw uploadError;
+
+  const imageUrl = db.storage
+    .from(ALBUM_BUCKET)
+    .getPublicUrl(path).data.publicUrl;
+
+  const { error: insertError } = await db
+    .from("portfolio_photos")
+    .insert({
+      portfolio_id: Number(workId),
+      image_url: imageUrl,
+      storage_path: path
+    });
+
+  if (insertError) throw insertError;
 }
+
+uploadAlbumBtn.addEventListener("click", async () => {
+  const workId = albumSelect.value;
+  const files = Array.from(albumFiles.files || []);
+
+  if (!workId) {
+    albumMessage.textContent = "Pilih karya terlebih dahulu.";
+    return;
+  }
+
+  if (!files.length) {
+    albumMessage.textContent = "Pilih foto dari galeri HP.";
+    return;
+  }
+
+  uploadAlbumBtn.disabled = true;
+  let success = 0;
+  const errors = [];
+
+  try {
+    for (let i = 0; i < files.length; i++) {
+      albumMessage.textContent =
+        `Mengunggah foto ${i + 1} dari ${files.length}...`;
+
+      try {
+        await uploadAlbumPhoto(files[i], workId);
+        success++;
+      } catch (error) {
+        errors.push(files[i].name + ": " + error.message);
+      }
+    }
+
+    albumFiles.value = "";
+    await loadAlbumPhotos();
+
+    albumMessage.textContent =
+      `${success} foto berhasil diunggah.` +
+      (errors.length ? ` ${errors.length} foto gagal: ${errors.join(" | ")}` : "");
+
+  } finally {
+    uploadAlbumBtn.disabled = false;
+  }
+});
+
+albumSelect.addEventListener("change", loadAlbumPhotos);
+
+async function loadAlbumPhotos() {
+  const workId = albumSelect.value;
+
+  if (!workId) {
+    albumPhotoList.innerHTML =
+      '<p class="muted">Pilih karya untuk melihat album fotonya.</p>';
+    return;
+  }
+
+  albumPhotoList.innerHTML =
+    '<p class="muted">Memuat foto album...</p>';
+
+  const { data, error } = await db
+    .from("portfolio_photos")
+    .select("*")
+    .eq("portfolio_id", Number(workId))
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    albumPhotoList.innerHTML =
+      '<p class="muted">Gagal memuat album: ' + esc(error.message) + '</p>';
+    return;
+  }
+
+  if (!data.length) {
+    albumPhotoList.innerHTML =
+      '<p class="muted">Belum ada foto dalam album ini.</p>';
+    return;
+  }
+
+  albumPhotoList.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px">
+      ${data.map(photo => `
+        <div>
+          <img
+            src="${esc(photo.image_url)}"
+            alt="Foto album"
+            style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px"
+          >
+          <button
+            class="btn outline"
+            type="button"
+            data-photo-delete="${esc(photo.id)}"
+            style="width:100%;margin-top:5px"
+          >Hapus</button>
+        </div>
+      `).join("")}
+    </div>
+  `;
+
+  albumPhotoList.querySelectorAll("[data-photo-delete]")
+    .forEach(button => {
+      button.addEventListener("click", async () => {
+        if (!confirm("Hapus foto ini dari album?")) return;
+
+        const photo = data.find(p =>
+          String(p.id) === button.dataset.photoDelete
+        );
+
+        if (!photo) return;
+
+        button.disabled = true;
+
+        if (photo.storage_path) {
+          const { error: storageError } = await db.storage
+            .from(ALBUM_BUCKET)
+            .remove([photo.storage_path]);
+
+          if (storageError) {
+            albumMessage.textContent =
+              "Gagal menghapus file: " + storageError.message;
+            button.disabled = false;
+            return;
+          }
+        }
+
+        const { error } = await db
+          .from("portfolio_photos")
+          .delete()
+          .eq("id", photo.id);
+
+        if (error) {
+          albumMessage.textContent =
+            "Gagal menghapus data foto: " + error.message;
+          button.disabled = false;
+          return;
+        }
+
+        albumMessage.textContent = "Foto berhasil dihapus.";
+        await loadAlbumPhotos();
+      });
+    });
+}
+
+// ===============================
+// PERIKSA SESI LOGIN
+// ===============================
 
 if (configured) {
   const { data: { session } } = await db.auth.getSession();

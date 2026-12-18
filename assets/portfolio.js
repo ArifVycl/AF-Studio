@@ -31,44 +31,43 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 
   let works = [];
 
-  function render() {
-    const slug = location.hash.startsWith("#portfolio/")
-      ? location.hash.slice(11)
-      : "";
+    
+function render() {
+  const slug = location.hash.startsWith("#portfolio/")
+    ? location.hash.slice(11)
+    : "";
 
-    const category = categories.find(c =>
-      norm(c) === norm(slug)
-    );
+  const category = categories.find(c =>
+    norm(c) === norm(slug)
+  );
 
+  if (!category) {
+    section.querySelector(".section-head h2").innerHTML =
+      'Portfolio <em>kami.</em>';
 
-    if (!category) {
-      section.querySelector(".section-head h2").innerHTML =
-        'Portfolio <em>kami.</em>';
+    section.querySelector(".section-head .muted").textContent =
+      "Pilih kategori untuk melihat kumpulan karya ARF Studio.";
 
-      section.querySelector(".section-head .muted").textContent =
-        "Pilih kategori untuk melihat kumpulan karya ARF Studio.";
+    grid.innerHTML = categories.map((cat, i) => {
+      const count = works.filter(w =>
+        norm(w.category) === norm(cat)
+      ).length;
 
-      grid.innerHTML = categories.map((cat, i) => {
-        const count = works.filter(w =>
-          norm(w.category) === norm(cat)
-        ).length;
+      return `
+        <a class="work-card portfolio-category"
+           href="#portfolio/${norm(cat)}">
+          <div class="portfolio-category-art">
+            <span>0${i + 1}</span>
+            <b>${esc(cat)}</b>
+          </div>
+          <h3>${esc(cat)}</h3>
+          <p>${count} karya · Lihat galeri ↗</p>
+        </a>`;
+    }).join("");
 
-        return `
-          <a class="work-card portfolio-category"
-             href="#portfolio/${norm(cat)}">
-            <div class="portfolio-category-art">
-              <span>0${i + 1}</span>
-              <b>${esc(cat)}</b>
-            </div>
-            <h3>${esc(cat)}</h3>
-            <p>${count} karya · Lihat galeri ↗</p>
-          </a>`;
-      }).join("");
+    section.querySelector(".admin-hint")?.remove();
 
-      section.querySelector(".admin-hint")?.remove();
-      return;
-    }
-
+  } else {
     const items = works.filter(w =>
       norm(w.category) === norm(category)
     );
@@ -96,11 +95,19 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
     grid.querySelectorAll("[data-id]").forEach(btn => {
       btn.addEventListener("click", () => showVideo(btn.dataset.id));
     });
-section.scrollIntoView({
-  behavior: "smooth",
-  block: "start"
-});
   }
+
+  requestAnimationFrame(() => {
+    section.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  });
+}
+ 
+
+    
+   
 
   function showVideo(id) {
     const w = works.find(item => String(item.id) === String(id));

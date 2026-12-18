@@ -40,6 +40,13 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
       norm(c) === norm(slug)
     );
 
+if (location.hash.startsWith("#portfolio/")) {
+  section.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
     if (!category) {
       section.querySelector(".section-head h2").innerHTML =
         'Portfolio <em>kami.</em>';

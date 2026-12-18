@@ -15,7 +15,7 @@ const dashboard = document.getElementById("dashboard");
 const msg = document.getElementById("adminMessage");
 const workForm = document.getElementById("workForm");
 const workList = document.getElementById("workList");
-const saveButton = workForm.querySelector('button[type="submit"]');
+const saveButton = workForm.querySelector("button");
 
 let db = null;
 let editingId = null;

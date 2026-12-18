@@ -2,6 +2,8 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 
+const BUCKET = "portofolio-thumbnail";
+
 const configured =
   SUPABASE_URL.startsWith("https://") &&
   !SUPABASE_URL.includes("ISI_") &&
@@ -13,10 +15,30 @@ const dashboard = document.getElementById("dashboard");
 const msg = document.getElementById("adminMessage");
 const workForm = document.getElementById("workForm");
 const workList = document.getElementById("workList");
-const saveButton = workForm.querySelector("button");
+const saveButton = workForm.querySelector('button[type="submit"]');
 
 let db = null;
 let editingId = null;
+
+let fileInput = workForm.elements.thumbnail_file;
+
+if (!fileInput) {
+  const label = document.createElement("label");
+  label.textContent = "Upload thumbnail dari galeri HP";
+
+  fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.name = "thumbnail_file";
+  fileInput.accept = "image/*";
+  label.appendChild(fileInput);
+
+  const urlField = workForm.elements.image_url;
+  if (urlField) {
+    urlField.closest("label").before(label);
+  } else {
+    workForm.insertBefore(label, saveButton);
+  }
+}
 
 const cancelButton = document.createElement("button");
 cancelButton.type = "button";
@@ -96,6 +118,7 @@ async function loadWorks() {
   workList.innerHTML = data.map(w => `
     <div class="work-row">
       <b>${esc(w.title)}</b> — ${esc(w.category || "")}
+      ${w.image_url ? `<br><img src="${esc(w.image_url)}" alt="" style="width:90px;height:65px;object-fit:cover;margin-top:8px">` : ""}
       <button class="btn outline" type="button" data-edit="${esc(w.id)}">Edit</button>
       <button class="btn outline" type="button" data-delete="${esc(w.id)}">Hapus</button>
     </div>
@@ -111,13 +134,17 @@ async function loadWorks() {
 
       ["title", "category", "video_url", "image_url", "description"]
         .forEach(field => {
-          workForm.elements[field].value = work[field] || "";
+          if (workForm.elements[field]) {
+            workForm.elements[field].value = work[field] || "";
+          }
         });
 
       editingId = work.id;
       saveButton.textContent = "Perbarui karya";
       cancelButton.hidden = false;
-      msg.textContent = "Sedang mengedit: " + work.title;
+      msg.textContent = "Sedang mengedit: " + work.title +
+        ". Foto lama tetap digunakan jika tidak memilih foto baru.";
+
       workForm.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   });
@@ -146,28 +173,77 @@ async function loadWorks() {
   });
 }
 
-workForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const row = Object.fromEntries(
-    new FormData(workForm).entries()
-  );
-
-  const result = editingId === null
-    ? await db.from("portfolio").insert(row)
-    : await db.from("portfolio").update(row).eq("id", editingId);
-
-  if (result.error) {
-    msg.textContent = "Gagal menyimpan: " + result.error.message;
-    return;
+async function uploadThumbnail(file) {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("File harus berupa gambar.");
   }
 
-  msg.textContent = editingId === null
-    ? "Karya berhasil ditambahkan."
-    : "Perubahan karya berhasil disimpan.";
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("Ukuran foto maksimal 8 MB.");
+  }
 
-  resetEditor();
-  await loadWorks();
+  const extension = file.name.split(".").pop().replace(/[^a-zA-Z0-9]/g, "") || "jpg";
+  const path = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+  const { error } = await db.storage
+    .from(BUCKET)
+    .upload(path, file, {
+      contentType: file.type,
+      upsert: false
+    });
+
+  if (error) throw error;
+
+  const { data } = db.storage
+    .from(BUCKET)
+    .getPublicUrl(path);
+
+  return data.publicUrl;
+}
+
+workForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!db) return;
+
+  saveButton.disabled = true;
+  msg.textContent = "Sedang menyimpan karya...";
+
+  try {
+    const f = new FormData(workForm);
+
+    const row = {
+      title: String(f.get("title") || "").trim(),
+      category: String(f.get("category") || "").trim(),
+      video_url: String(f.get("video_url") || "").trim(),
+      image_url: String(f.get("image_url") || "").trim(),
+      description: String(f.get("description") || "").trim()
+    };
+
+    const file = fileInput.files?.[0];
+
+    if (file) {
+      msg.textContent = "Mengunggah thumbnail...";
+      row.image_url = await uploadThumbnail(file);
+    }
+
+    const result = editingId === null
+      ? await db.from("portfolio").insert(row)
+      : await db.from("portfolio").update(row).eq("id", editingId);
+
+    if (result.error) throw result.error;
+
+    msg.textContent = editingId === null
+      ? "Karya berhasil ditambahkan."
+      : "Perubahan karya berhasil disimpan.";
+
+    resetEditor();
+    await loadWorks();
+
+  } catch (error) {
+    msg.textContent = "Gagal menyimpan: " + error.message;
+  } finally {
+    saveButton.disabled = false;
+  }
 });
 
 function resetEditor() {

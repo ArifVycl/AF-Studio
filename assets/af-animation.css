@@ -1,0 +1,134 @@
+
+/* AF STUDIO - CINEMATIC ANIMATION */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* REVEAL SAAT SCROLL */
+html.js body:not(.admin-page) .reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition:
+    opacity .8s ease,
+    transform .8s ease;
+}
+
+html.js body:not(.admin-page) .reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* HEADER */
+body:not(.admin-page) .topbar {
+  animation: headerIn .8s ease both;
+}
+
+@keyframes headerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* HERO ANIMATION */
+body:not(.admin-page) .hero-content > * {
+  opacity: 0;
+  animation: heroIn 1s ease forwards;
+}
+
+body:not(.admin-page) .hero-content > :nth-child(1) {
+  animation-delay: .2s;
+}
+
+body:not(.admin-page) .hero-content > :nth-child(2) {
+  animation-delay: .4s;
+}
+
+body:not(.admin-page) .hero-content > :nth-child(3) {
+  animation-delay: .6s;
+}
+
+body:not(.admin-page) .hero-content > :nth-child(4) {
+  animation-delay: .8s;
+}
+
+@keyframes heroIn {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* PORTFOLIO HOVER */
+body:not(.admin-page) .work-card {
+  transition: transform .45s ease;
+}
+
+body:not(.admin-page) .work-card:hover {
+  transform: translateY(-8px);
+}
+
+body:not(.admin-page) .work-placeholder {
+  overflow: hidden;
+  transition: transform .5s ease;
+}
+
+body:not(.admin-page) .work-card:hover .work-placeholder {
+  transform: scale(1.025);
+}
+
+/* SERVICES */
+body:not(.admin-page) .service {
+  transition: transform .4s ease;
+}
+
+body:not(.admin-page) .service:hover {
+  transform: translateY(-5px);
+}
+
+/* BUTTON */
+body:not(.admin-page) .btn {
+  transition: all .3s ease;
+}
+
+body:not(.admin-page) .btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(0,0,0,.18);
+}
+
+/* FORM FOCUS */
+body:not(.admin-page) .booking-form input:focus,
+body:not(.admin-page) .booking-form select:focus,
+body:not(.admin-page) .booking-form textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(200,167,106,.12);
+}
+
+/* AKSESIBILITAS */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  html.js body:not(.admin-page) .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  body:not(.admin-page) *,
+  body:not(.admin-page) *::before,
+  body:not(.admin-page) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

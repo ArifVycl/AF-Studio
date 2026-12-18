@@ -1,8 +1,130 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin | ARF Studio</title><link rel="stylesheet" href="../assets/style.css"></head>
-<body class="admin-page"><header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark">ARF</span><span>ARF STUDIO<small>ARTISTIC REAL FRAME · ADMIN</small></span></a><a href="../index.html" class="text-link">← Lihat website</a></header>
-<main class="admin-wrap"><section class="admin-panel"><p class="eyebrow">PRIVATE AREA · ARF_STUDIO</p><h1>Admin <em>ARF Studio.</em></h1>
-<div id="setupNotice" class="notice">Konfigurasi Supabase belum diisi. Ikuti petunjuk di README.md sebelum login admin digunakan.</div>
-<form id="loginForm" class="booking-form"><label>Email admin<input type="email" name="email" required placeholder="Email admin"></label><label>Password<input type="password" name="password" required placeholder="Password"></label><button class="btn gold" type="submit">Login Admin</button></form>
-<div id="dashboard" hidden><div class="admin-toolbar"><h2>Kelola portfolio</h2><button id="logoutBtn" class="btn outline">Keluar</button></div>
-<form id="workForm" class="booking-form"><label>Judul karya<input name="title" required></label><label>Kategori<input name="category" placeholder="Wedding / Prewedding / Event"></label><label>URL video<input name="video_url" placeholder="https://..."></label><label>URL thumbnail<input name="image_url" placeholder="https://..."></label><label>Deskripsi<textarea name="description" rows="3"></textarea></label><button class="btn gold">Simpan karya</button></form><div id="workList"></div></div><p id="adminMessage" class="muted"></p></section></main>
-<script type="module" src="../assets/admin.js"></script></body></html>
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | ARF Studio</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="admin-page">
+
+<header class="topbar">
+  <a class="brand" href="../index.html">
+    <span class="brand-mark">ARF</span>
+    <span>ARF STUDIO<small>ARTISTIC REAL FRAME · ADMIN</small></span>
+  </a>
+  <a href="../index.html" class="text-link">← Lihat website</a>
+</header>
+
+<main class="admin-wrap">
+<section class="admin-panel">
+
+  <p class="eyebrow">PRIVATE AREA · ARF_STUDIO</p>
+  <h1>Admin <em>ARF Studio.</em></h1>
+
+  <div id="setupNotice" class="notice">
+    Konfigurasi Supabase belum diisi.
+  </div>
+
+  <form id="loginForm" class="booking-form">
+    <label>Email admin
+      <input type="email" name="email" required placeholder="Email admin">
+    </label>
+    <label>Password
+      <input type="password" name="password" required placeholder="Password">
+    </label>
+    <button class="btn gold" type="submit">Login Admin</button>
+  </form>
+
+  <div id="dashboard" hidden>
+
+    <div class="admin-toolbar">
+      <h2>Kelola Portfolio</h2>
+      <button id="logoutBtn" class="btn outline">Keluar</button>
+    </div>
+
+    <form id="workForm" class="booking-form">
+
+      <h3>Tambah / Edit Karya</h3>
+
+      <label>Judul karya
+        <input name="title" required>
+      </label>
+
+      <label>Kategori
+        <input name="category" placeholder="Wedding / Engagement / Event">
+      </label>
+
+      <label>URL video (opsional)
+        <input name="video_url" placeholder="https://...">
+      </label>
+
+      <label>URL thumbnail
+        <input name="image_url" placeholder="https://...">
+      </label>
+
+      <label>Upload thumbnail dari galeri HP
+        <input type="file" name="thumbnail_file" accept="image/*">
+      </label>
+
+      <label>Deskripsi
+        <textarea name="description" rows="3"></textarea>
+      </label>
+
+      <button class="btn gold" type="submit">Simpan karya</button>
+    </form>
+
+    <div id="workList"></div>
+
+    <hr>
+
+    <section id="albumManager">
+      <h2>Kelola Album Foto</h2>
+      <p class="muted">
+        Pilih karya, lalu unggah beberapa foto sekaligus.
+      </p>
+
+      <div class="booking-form">
+
+        <label>Pilih karya
+          <select id="albumWorkSelect" required>
+            <option value="">Pilih karya terlebih dahulu</option>
+          </select>
+        </label>
+
+        <label>Pilih foto dari galeri HP
+          <input
+            type="file"
+            id="albumFiles"
+            accept="image/*"
+            multiple
+          >
+        </label>
+
+        <button
+          type="button"
+          class="btn gold"
+          id="uploadAlbumBtn"
+        >
+          Upload Foto Album
+        </button>
+
+        <p id="albumMessage" class="muted"></p>
+      </div>
+
+      <h3>Foto dalam album</h3>
+      <div id="albumPhotoList"></div>
+
+    </section>
+
+  </div>
+
+  <p id="adminMessage" class="muted"></p>
+
+</section>
+</main>
+
+<script type="module" src="../assets/admin.js"></script>
+</body>
+</html>

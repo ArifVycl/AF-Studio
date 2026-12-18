@@ -77,22 +77,48 @@ function getImageUrl(url) {
       section.querySelector(".section-head .muted").textContent =
         "Pilih kategori untuk melihat kumpulan karya ARF Studio.";
 
-      grid.innerHTML = categories.map((cat, i) => {
-        const count = works.filter(w =>
-          norm(w.category) === norm(cat)
-        ).length;
+      
+       
+grid.innerHTML = categories.map((cat, i) => {
+  const categoryWorks = works.filter(w =>
+    norm(w.category) === norm(cat)
+  );
 
-        return `
-          <a class="work-card portfolio-category"
-             href="#portfolio/${norm(cat)}">
-            <div class="portfolio-category-art">
-              <span>0${i + 1}</span>
-              <b>${esc(cat)}</b>
-            </div>
-            <h3>${esc(cat)}</h3>
-            <p>${count} karya · Lihat galeri ↗</p>
-          </a>`;
-      }).join("");
+  const count = categoryWorks.length;
+  const cover = categoryWorks.find(w => w.image_url);
+  const image = cover ? getImageUrl(cover.image_url) : "";
+
+  return `
+    <a class="work-card portfolio-category"
+       href="#portfolio/${norm(cat)}"
+       style="position:relative;overflow:hidden;padding:0;border-radius:14px;text-decoration:none;">
+
+      <div style="position:relative;width:100%;height:230px;overflow:hidden;background:#242424;">
+        ${image ? `
+          <img src="${esc(image)}"
+               alt="${esc(cat)}"
+               loading="lazy"
+               style="width:100%;height:100%;object-fit:cover;display:block;">
+        ` : `
+          <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#aaa;">
+            ARF STUDIO
+          </div>
+        `}
+
+        <div style="position:absolute;inset:0;background:linear-gradient(transparent,rgba(0,0,0,.8));"></div>
+
+        <div style="position:absolute;left:18px;bottom:18px;color:white;">
+          <span style="font-size:12px;letter-spacing:3px;">0${i + 1}</span>
+          <h3 style="margin:6px 0;color:white;">${esc(cat)}</h3>
+          <p style="margin:0;color:#eee;font-size:12px;">
+            ${count} karya · Explore ↗
+          </p>
+        </div>
+      </div>
+    </a>
+  `;
+}).join("");
+
 
       section.querySelector(".admin-hint")?.remove();
 

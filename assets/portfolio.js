@@ -102,6 +102,10 @@ if (location.hash.startsWith("#portfolio/")) {
     grid.querySelectorAll("[data-id]").forEach(btn => {
       btn.addEventListener("click", () => showVideo(btn.dataset.id));
     });
+section.scrollIntoView({
+  behavior: "smooth",
+  block: "start"
+});
   }
 
   function showVideo(id) {

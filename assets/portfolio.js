@@ -193,12 +193,14 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
       }
     }
 
-    requestAnimationFrame(() => {
-      section.scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
+    if (category) {
+  requestAnimationFrame(() => {
+    section.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
     });
+  });
+}
   }
 
   function openAlbum(id) {

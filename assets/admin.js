@@ -220,6 +220,7 @@ workForm.addEventListener("submit", async e => {
       title: String(f.get("title") || "").trim(),
       category: String(f.get("category") || "").trim(),
       video_url: String(f.get("video_url") || "").trim(),
+invitation_url: String(f.get("invitation_url") || "").trim(),
       image_url: String(f.get("image_url") || "").trim(),
       description: String(f.get("description") || "").trim()
     };

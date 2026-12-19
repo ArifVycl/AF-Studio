@@ -138,7 +138,7 @@ async function loadWorks() {
 
       if (!work) return;
 
-      ["title", "category", "video_url", "image_url", "description"]
+      ["title", "category", "video_url", "invitation_url", "image_url", "description"]
         .forEach(field => {
           if (workForm.elements[field]) {
             workForm.elements[field].value = work[field] || "";

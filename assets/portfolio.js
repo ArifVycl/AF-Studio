@@ -165,22 +165,67 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 
         grid.innerHTML = items.length ? items.map(w => `
           <article class="work-card">
-            <button class="portfolio-open"
-                    data-id="${esc(w.id)}"
-                    style="cursor:pointer;width:100%;border:0;background:none;padding:0;">
-              ${w.image_url
-                ? `<img src="${esc(getImageUrl(w.image_url))}" alt="${esc(w.title)}" loading="lazy">`
-                : `<div class="portfolio-category-art">ARF STUDIO</div>`}
-            </button>
+
+            ${norm(category) === "undangandigital"
+              ? (w.invitation_url
+                ? `
+                  <a class="portfolio-open"
+                     href="${esc(w.invitation_url)}"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     style="display:block;">
+                    ${w.image_url
+                      ? `<img src="${esc(getImageUrl(w.image_url))}"
+                              alt="${esc(w.title)}"
+                              loading="lazy">`
+                      : `<div class="portfolio-category-art">ARF STUDIO</div>`}
+                  </a>
+                `
+                : `
+                  <div class="portfolio-open">
+                    ${w.image_url
+                      ? `<img src="${esc(getImageUrl(w.image_url))}"
+                              alt="${esc(w.title)}"
+                              loading="lazy">`
+                      : `<div class="portfolio-category-art">ARF STUDIO</div>`}
+                  </div>
+                `)
+              : `
+                <button class="portfolio-open"
+                        data-id="${esc(w.id)}"
+                        style="cursor:pointer;width:100%;border:0;background:none;padding:0;">
+                  ${w.image_url
+                    ? `<img src="${esc(getImageUrl(w.image_url))}"
+                            alt="${esc(w.title)}"
+                            loading="lazy">`
+                    : `<div class="portfolio-category-art">ARF STUDIO</div>`}
+                </button>
+              `
+            }
 
             <h3>${esc(w.title)}</h3>
             <p>${esc(w.description || category)}</p>
 
-            <button class="btn outline" data-album="${esc(w.id)}">
-              ${norm(category) === "wedding"
-                ? "Tonton Wedding Film ↗"
-                : "Lihat Album Foto ↗"}
-            </button>
+            ${norm(category) === "undangandigital"
+              ? (w.invitation_url
+                ? `
+                  <a class="btn outline"
+                     href="${esc(w.invitation_url)}"
+                     target="_blank"
+                     rel="noopener noreferrer">
+                    Lihat Undangan ↗
+                  </a>
+                `
+                : `<p class="muted">Link undangan belum tersedia.</p>`)
+              : `
+                <button class="btn outline" data-album="${esc(w.id)}">
+                  ${norm(category) === "wedding"
+                    ? "Tonton Wedding Film ↗"
+                    : "Lihat Album Foto ↗"}
+                </button>
+              `
+            }
+
           </article>
         `).join("") :
           '<p class="muted">Belum ada karya dalam kategori ini.</p>';
@@ -194,13 +239,13 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
     }
 
     if (category) {
-  requestAnimationFrame(() => {
-    section.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-  });
-}
+      requestAnimationFrame(() => {
+        section.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      });
+    }
   }
 
   function openAlbum(id) {
